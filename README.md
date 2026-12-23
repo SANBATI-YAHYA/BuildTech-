@@ -70,6 +70,10 @@ Le paiement en ligne, l'application mobile native, le suivi GPS et le portail cl
 
 Le cahier des charges fonctionnel et technique sert de référence pour le développement de l'application dans ce dossier de projet.
 
+## Maquettes UI (Figma)
+
+- **Design Figma :** [Maquettes UI BuildTech (Figma)](https://www.figma.com/design/bVphu4Ow5jT6TW7HB7nZpP/Untitled?node-id=1-3&t=Eb1OvrNVdzjivq4N-0)
+
 ## Collaboration Git
 
 Chaque membre dispose d'une branche de travail :
