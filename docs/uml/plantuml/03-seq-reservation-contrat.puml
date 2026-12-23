@@ -1,0 +1,53 @@
+@startuml BuildTech_Seq_Reservation_Contrat
+autonumber
+actor "Agent de location" as Agent
+participant "Vue FullCalendar" as UI
+participant "ReservationController" as Ctrl
+participant "LocationService" as Svc
+participant "QuestPdfService" as PDF
+database "SQL Server (EF Core)" as DB
+
+Agent -> UI : Sélectionne Client, Machine, DateDebut, DateFin
+UI -> Ctrl : POST /Reservations/Create
+Ctrl -> Svc : CreerReservationAsync(dto, agentId)
+
+Svc -> Svc : Vérifier DateFin > DateDebut [RG7]
+alt Dates incohérentes [RG7]
+  Svc --> Ctrl : Erreur ValidationDates
+  Ctrl --> UI : Affiche alerte dates invalides
+else Dates valides
+  Svc -> DB : Charger Machine(machineId)
+  DB --> Svc : Machine (Statut, PrixParJour, MontantCaution)
+
+  alt Machine EnMaintenance ou Indisponible [RG2]
+    Svc --> Ctrl : Erreur MachineVerrouillee
+    Ctrl --> UI : Machine verrouillée / indisponible
+  else Machine réservable
+    Svc -> DB : Vérifier chevauchement réservations actives [RG1]
+    DB --> Svc : Conflits éventuels
+
+    alt Conflit de dates [RG1]
+      Svc --> Ctrl : Erreur ChevauchementDates
+      Ctrl --> UI : Créneau déjà occupé
+    else Créneau disponible
+      Agent -> UI : Saisit Caution (Montant, Mode, Référence) [RG4]
+      UI -> Ctrl : POST /Contrats/ValiderAvecCaution
+      Ctrl -> Svc : ValiderContratAvecCautionAsync(dto)
+      Svc -> Svc : Calculer PrixTotal = Jours * PrixParJour [RG3]
+
+      Svc -> DB : BEGIN TRANSACTION (ACID)
+      Svc -> DB : INSERT Reservation (Validee)
+      Svc -> DB : INSERT Caution (Deposee)
+      Svc -> DB : INSERT Contrat (Reserve, PrixTotal)
+      Svc -> DB : COMMIT TRANSACTION
+      DB --> Svc : ContratId
+
+      Svc -> PDF : GenererContratPdf(contratId)
+      PDF --> Svc : Document PDF (< 3s)
+      Svc --> Ctrl : FileResult (application/pdf)
+      Ctrl --> Agent : Téléchargement / Impression contrat PDF
+    end
+  end
+end
+
+@enduml

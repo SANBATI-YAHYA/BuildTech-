@@ -1,0 +1,24 @@
+@startuml BuildTech_State_Lifecycle
+
+title Cycle de vie — Machine
+[*] --> Disponible : Création machine (Admin)
+Disponible --> Louee : État des lieux Départ validé
+Louee --> Disponible : Retour conforme + Clôture
+Louee --> EnMaintenance : Retour avec panne / dégradation
+Disponible --> EnMaintenance : Mise en maintenance (Admin)
+EnMaintenance --> Disponible : Fin maintenance (Admin)
+Disponible --> Indisponible : Verrouillage / Archivage (Admin)
+EnMaintenance --> Indisponible : Mise hors service (Admin)
+Indisponible --> Disponible : Réactivation (Admin)
+
+newpage
+
+title Cycle de vie — Contrat
+[*] --> Reserve : Réservation + Caution validées [RG4]
+Reserve --> Annule : Annulation avant départ [BF9]
+Reserve --> EnCours : État des lieux Départ validé
+EnCours --> Cloture : État des lieux Retour validé + Caution libérée [RG5, RG6]
+Cloture --> [*]
+Annule --> [*]
+
+@enduml
