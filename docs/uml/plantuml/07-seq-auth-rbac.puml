@@ -1,0 +1,31 @@
+@startuml BuildTech_Seq_Auth_RBAC
+autonumber
+actor "Utilisateur (Admin / Agent)" as User
+participant "AccountController" as Ctrl
+participant "Identity (UserManager / SignInManager)" as Identity
+participant "Filtre RBAC [Authorize]" as Guard
+database "SQL Server (AspNetUsers)" as DB
+
+User -> Ctrl : POST /Account/Login (Email, Password, CSRF)
+Ctrl -> Identity : PasswordSignInAsync(email, password)
+Identity -> DB : Charger ApplicationUser + Rôle
+DB --> Identity : PasswordHash (PBKDF2) + Role
+Identity -> Identity : Vérifier hash PBKDF2 & EstActif
+
+alt Identifiants invalides ou compte inactif
+  Identity --> Ctrl : SignInResult.Failed
+  Ctrl --> User : 401 / Message d'erreur générique
+else Authentification réussie
+  Identity --> Ctrl : Cookie sécurisé (HttpOnly, SameSite)
+  Ctrl --> User : Redirection Dashboard selon Rôle
+end
+
+User -> Guard : GET /Admin/Users ou POST /Machines/Create
+Guard -> Guard : Vérifier rôle == Administrateur
+alt Rôle = AgentLocation
+  Guard --> User : 403 Forbidden (Accès refusé)
+else Rôle = Administrateur
+  Guard --> User : Exécution action autorisée
+end
+
+@enduml
